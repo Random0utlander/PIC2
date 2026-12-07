@@ -1,0 +1,89 @@
+################################################################################
+# Lu-177 small-scale dosimetry  -  common settings
+################################################################################
+
+# ---------------------------------------------------------------- run control
+i:Ts/NumberOfThreads             = 0          # 0 = use all available cores
+i:Ts/Seed                        = 7
+i:Ts/ShowHistoryCountAtInterval  = 1000000
+b:Ts/ShowCPUTime                 = "True"
+
+# -------------------------------------------------------------------- physics
+sv:Ph/Default/Modules = 3 "g4em-standard_opt4" "g4decay" "g4radioactivedecay"
+b:Ph/ListProcesses = "True"
+d:Ph/Default/LowestElectronEnergy = 1.0 keV
+
+# Range cut of 1 um in water is below Geant4's lowest production threshold
+# (~990 eV), so production cuts clamp to ~1 keV. Check the cut table printed at
+# start-up.
+d:Ph/Default/CutForAllParticles   = 0.001 mm
+
+# Atomic relaxation after internal conversion (X-rays / Auger electrons).
+# Set to "False" to ignore. AugerCascade is much slower; enable only to test.
+b:Ph/Default/Fluorescence  = "True"
+b:Ph/Default/Auger         = "True"
+b:Ph/Default/AugerCascade  = "False"
+
+# ------------------------------------------------------------------- geometry
+# World: vacuum box. The 5 mm radius water sphere inside it plays the role of the
+# spherical water "world" of the task (anything leaving the sphere is lost).
+s:Ge/World/Material = "G4_Galactic"
+d:Ge/World/HLX = 6.0 mm
+d:Ge/World/HLY = 6.0 mm
+d:Ge/World/HLZ = 6.0 mm
+
+s:Ge/WaterSphere/Type     = "TsSphere"
+s:Ge/WaterSphere/Parent   = "World"
+s:Ge/WaterSphere/Material = "G4_WATER"
+d:Ge/WaterSphere/RMax     = 5.0 mm
+d:Ge/WaterSphere/TransX   = 0. mm
+d:Ge/WaterSphere/TransY   = 0. mm
+d:Ge/WaterSphere/TransZ   = 0. mm
+
+# Lattice: 11 x 14 x 3 voxels of 49.5 x 49.5 x 10 um, centred at the origin.
+s:Ge/Lattice/Type     = "TsBox"
+s:Ge/Lattice/Parent   = "WaterSphere"
+s:Ge/Lattice/Material = "G4_WATER"
+d:Ge/Lattice/HLX      = 272.25 um
+d:Ge/Lattice/HLY      = 346.5 um
+d:Ge/Lattice/HLZ      = 15.0 um
+d:Ge/Lattice/TransX   = 0. um
+d:Ge/Lattice/TransY   = 0. um
+d:Ge/Lattice/TransZ   = 0. um
+
+# Central slice (10 um thick), divided into 11 x 14 x 1 scoring voxels.
+s:Ge/CentralSlice/Type     = "TsBox"
+s:Ge/CentralSlice/Parent   = "Lattice"
+s:Ge/CentralSlice/Material = "G4_WATER"
+d:Ge/CentralSlice/HLX      = 272.25 um
+d:Ge/CentralSlice/HLY      = 346.5 um
+d:Ge/CentralSlice/HLZ      = 5.0 um
+d:Ge/CentralSlice/TransX   = 0. um
+d:Ge/CentralSlice/TransY   = 0. um
+d:Ge/CentralSlice/TransZ   = 0. um
+i:Ge/CentralSlice/XBins    = 11
+i:Ge/CentralSlice/YBins    = 14
+i:Ge/CentralSlice/ZBins    = 1
+
+# --------------------------------------------------------------------- scoring
+s:Sc/Dose/Quantity                  = "DoseToMedium"
+s:Sc/Dose/Component                 = "CentralSlice"
+s:Sc/Dose/OutputType                = "CSV"
+s:Sc/Dose/OutputFile                = "results/Lu177_homogeneous_dose"
+s:Sc/Dose/IfOutputFileAlreadyExists = "Overwrite"
+b:Sc/Dose/OutputToConsole           = "False"
+# Mean = dose per history (= per Lu-177 decay) in Gy. Sum = total dose in Gy.
+sv:Sc/Dose/Report = 4 "Sum" "Mean" "Standard_Deviation" "Histories"
+
+################################################################################
+# Source: homogeneous. Uniform emission over the whole lattice (all 3 slices),
+# i.e. equal probability per voxel and uniform inside each voxel.
+################################################################################
+s:So/Lu177/Type                       = "Volumetric"
+s:So/Lu177/Component                  = "Lattice"
+sc:So/Lu177/ActiveMaterial            = "G4_WATER"
+s:So/Lu177/BeamParticle               = "GenericIon(71,177)"
+d:So/Lu177/BeamEnergy                 = 0. MeV     # ion at rest, decays in place
+u:So/Lu177/BeamEnergySpread           = 0.
+b:So/Lu177/RecursivelyIncludeChildren = "True"     # include CentralSlice
+ic:So/Lu177/NumberOfHistoriesInRun    = 20000000
